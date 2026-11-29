@@ -21,7 +21,7 @@ mkdir -p "${OUT_DIR}/Payload"
 echo "==> 编译 ${TARGET} (${CONFIG}, iphoneos, 不签名)"
 xcodebuild \
 	-project "${TARGET}.xcodeproj" \
-	-target "${TARGET}" \
+	-scheme "${TARGET}" \
 	-configuration "${CONFIG}" \
 	-sdk iphoneos \
 	-derivedDataPath "${BUILD_DIR}/DerivedData" \
