@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 TARGET="TimerApp"
 CONFIG="${1:-Release}"
 BUILD_DIR="build"
-PRODUCTS="${BUILD_DIR}/Build/Products/${CONFIG}-iphoneos"
+PRODUCTS="${BUILD_DIR}/DerivedData/Build/Products/${CONFIG}-iphoneos"
 OUT_DIR="${BUILD_DIR}/ipa"
 
 if ! command -v xcodebuild >/dev/null 2>&1; then
