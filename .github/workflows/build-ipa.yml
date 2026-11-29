@@ -1,0 +1,67 @@
+name: Build unsigned ipa
+
+# 在 GitHub 的 macOS 云端机器上编译并打包未签名 ipa，无需本地 Mac。
+# 触发方式：Actions 页面点 "Run workflow"，或 push 到 main。
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 查看工具链
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          uname -m
+
+      - name: 编译并打包
+        run: |
+          chmod +x build_ipa.sh
+          ./build_ipa.sh Release
+
+      - name: 确认产物架构
+        run: |
+          set -e
+          IPA=$(ls build/ipa/*.ipa | head -n 1)
+          echo "ipa: $IPA"
+          rm -rf /tmp/chk && mkdir -p /tmp/chk
+          unzip -q "$IPA" -d /tmp/chk
+          APP=$(find /tmp/chk/Payload -maxdepth 1 -name '*.app' -print -quit)
+          BIN=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
+          file "$APP/$BIN"
+          # 必须是 arm64，若出现 x86_64 说明误用了模拟器 SDK，直接失败
+          file "$APP/$BIN" | grep -q arm64
+
+      - name: 上传 ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: TimerApp-unsigned-ipa
+          path: build/ipa/*.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: 写入运行摘要
+        if: always()
+        run: |
+          {
+            echo "### 构建结果"
+            echo ""
+            echo "| 项 | 值 |"
+            echo "|---|---|"
+            echo "| 分支 | \`${GITHUB_REF_NAME}\` |"
+            echo "| 提交 | \`${GITHUB_SHA:0:7}\` |"
+            echo "| 结论 | ${JOB_STATUS:-见上方日志} |"
+            echo ""
+            echo "产物在本次运行的 Artifacts 区域下载。"
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          JOB_STATUS: ${{ job.status }}

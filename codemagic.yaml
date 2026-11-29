@@ -1,0 +1,29 @@
+# Codemagic 云端 macOS 构建配置（备选，免费额度 500 分钟/月）
+# 用法：把本文件放到仓库根目录，在 codemagic.io 绑定仓库后选 ios-unsigned 工作流。
+
+workflows:
+  ios-unsigned:
+    name: Build unsigned ipa
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+      vars:
+        SCHEME_NAME: TimerApp
+    scripts:
+      - name: 编译并打包
+        script: |
+          set -e
+          chmod +x build_ipa.sh
+          ./build_ipa.sh Release
+      - name: 确认架构
+        script: |
+          set -e
+          IPA=$(ls build/ipa/*.ipa | head -n 1)
+          rm -rf /tmp/chk && mkdir -p /tmp/chk
+          unzip -q "$IPA" -d /tmp/chk
+          APP=$(find /tmp/chk/Payload -maxdepth 1 -name '*.app' -print -quit)
+          BIN=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
+          file "$APP/$BIN" | tee /dev/stderr | grep -q arm64
+    artifacts:
+      - build/ipa/*.ipa
